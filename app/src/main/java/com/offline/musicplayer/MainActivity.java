@@ -44,6 +44,9 @@ public class MainActivity extends Activity {
     private BgWebView webView;
     private ValueCallback<Uri[]> fileCallback;
     private boolean isPlayingNow = false;
+    private volatile boolean pageLoaded = false;
+    private volatile boolean isScanning = false;
+    private volatile long lastScanMs = 0L;
 
     private static class BgWebView extends WebView {
         BgWebView(Context ctx) { super(ctx); }
@@ -137,6 +140,15 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (pageLoaded && hasAudioPermission() && !isScanning
+                && (System.currentTimeMillis() - lastScanMs > 2500L)) {
+            scanDeviceMusicAsync();
+        }
+    }
+
+    @Override
     public void onBackPressed() {
         if (isPlayingNow) moveTaskToBack(true);
         else super.onBackPressed();
@@ -179,8 +191,12 @@ public class MainActivity extends Activity {
     }
 
     private void scanDeviceMusicAsync() {
+        if (isScanning) return;
+        isScanning = true;
+        lastScanMs = System.currentTimeMillis();
         new Thread(() -> {
-            JSONArray arr = new JSONArray();
+            try {
+                JSONArray arr = new JSONArray();
             Set<Long> validArtIds = new HashSet<>();
             Set<Long> checkedArtIds = new HashSet<>();
             String[] proj = {
@@ -261,8 +277,16 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {}
 
             final String payload = JSONObject.quote(arr.toString());
-            runOnUiThread(() -> webView.evaluateJavascript(
-                    "if(window.onNativeMusicScanned){window.onNativeMusicScanned(" + payload + ");}", null));
+            lastScanMs = System.currentTimeMillis();
+            runOnUiThread(() -> {
+                if (webView != null) {
+                    webView.evaluateJavascript(
+                            "if(window.onNativeMusicScanned){window.onNativeMusicScanned(" + payload + ");}", null);
+                }
+            });
+            } finally {
+                isScanning = false;
+            }
         }).start();
     }
 
@@ -288,6 +312,12 @@ public class MainActivity extends Activity {
     }
 
     private class LocalAssetClient extends WebViewClient {
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            super.onPageFinished(view, url);
+            pageLoaded = true;
+        }
+
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
             Uri u = req.getUrl();

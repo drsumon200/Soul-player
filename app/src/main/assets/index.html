@@ -44,12 +44,12 @@
     .tool-pair{display:inline-flex;gap:5px}
     .tool-btn{appearance:none;border:none;width:42px;height:42px;background:var(--active-pill);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
     .tool-btn.lp{border-radius:18px 8px 8px 18px}.tool-btn.rp{border-radius:8px 18px 18px 8px}
-    .lib-body{flex:1;padding:2px 14px 176px;display:flex;flex-direction:column;gap:9px}
-    .albums-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:12px 14px 176px}
-    .song-card{display:flex;align-items:center;gap:12px;padding:10px;border-radius:18px;background:var(--card-soft);cursor:pointer}
+    .lib-body{flex:1;min-height:0;padding:2px 14px 176px;display:flex;flex-direction:column;gap:9px}
+    .albums-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:12px;padding:12px 14px 176px}
+    .song-card{flex-shrink:0;min-width:0;display:flex;align-items:center;gap:12px;padding:10px;border-radius:18px;background:var(--card-soft);cursor:pointer}
     .song-card:active{transform:scale(.985)}.song-card.cur{background:var(--active-pill)}
     .thumb{width:50px;height:50px;border-radius:13px;overflow:hidden;flex-shrink:0;position:relative;background:#1E1F2A}
-    .thumb canvas,.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .thumb canvas,.thumb img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:block}
     .eq-ov{position:absolute;inset:0;background:rgba(12,14,24,.56);display:flex;align-items:flex-end;justify-content:center;gap:3px;padding-bottom:13px}
     .eq-ov span{width:3px;border-radius:2px;background:#fff;animation:eqJ .65s ease-in-out infinite alternate}
     .eq-ov span:nth-child(1){height:9px}.eq-ov span:nth-child(2){height:18px;animation-delay:.18s}.eq-ov span:nth-child(3){height:13px;animation-delay:.34s}
@@ -61,12 +61,13 @@
     .s-art{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .tag{font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:99px;background:var(--badge);color:var(--text);flex-shrink:0}
     .dots{appearance:none;border:none;width:36px;height:36px;border-radius:999px;background:var(--card);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
-    .album-card{background:var(--card-soft);border-radius:20px;padding:10px;cursor:pointer}
-    .album-art{width:100%;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:#1D1F2A;margin-bottom:8px;position:relative}
-    .album-art canvas,.album-art img{width:100%;height:100%;object-fit:cover;display:block}
+    .album-card{min-width:0;overflow:hidden;background:var(--card-soft);border-radius:20px;padding:10px;cursor:pointer;display:flex;flex-direction:column}
+    .album-art{width:100%;border-radius:14px;overflow:hidden;background:#1D1F2A;margin-bottom:8px;position:relative}
+    .album-art::before{content:"";display:block;padding-top:100%}
+    .album-art canvas,.album-art img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:block}
     .a-name{font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .a-meta{font-size:11.5px;font-weight:700;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .artist-card{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:18px;background:var(--card-soft);cursor:pointer}
+    .artist-card{flex-shrink:0;min-width:0;display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:18px;background:var(--card-soft);cursor:pointer}
     .avatar{width:46px;height:46px;border-radius:50%;background:var(--btn);color:var(--btn-text);font-size:18px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0}
     .home-body{flex:1;padding:4px 20px 180px;display:flex;flex-direction:column;gap:18px}
     .sec-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
@@ -77,8 +78,9 @@
     .qa-l{font-size:13.5px;font-weight:800}.qa-s{font-size:11px;font-weight:700;color:var(--sub);margin-top:2px}
     .shelf{display:flex;gap:11px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.shelf::-webkit-scrollbar{display:none}
     .rec-card{width:128px;flex-shrink:0;background:var(--card);border-radius:18px;padding:9px;cursor:pointer;box-shadow:var(--shadow-card)}
-    .rec-art{width:100%;aspect-ratio:1/1;border-radius:12px;overflow:hidden;margin-bottom:7px;background:#1C1E28;position:relative}
-    .rec-art canvas,.rec-art img{width:100%;height:100%;object-fit:cover;display:block}
+    .rec-art{width:100%;border-radius:12px;overflow:hidden;margin-bottom:7px;background:#1C1E28;position:relative}
+    .rec-art::before{content:"";display:block;padding-top:100%}
+    .rec-art canvas,.rec-art img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:block}
     .srch-wrap{padding:2px 20px 10px;flex-shrink:0}
     .srch-pill{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:999px;padding:0 14px 0 16px;height:48px;box-shadow:var(--shadow-card)}
     .srch-pill input{border:none;outline:none;background:transparent;color:var(--text);font:700 14.5px var(--font);flex:1;min-width:0}
@@ -90,8 +92,8 @@
     .dock{position:absolute;left:14px;right:14px;bottom:12px;z-index:20;display:flex;flex-direction:column;gap:8px;pointer-events:none}
     .mini{pointer-events:auto;position:relative;background:var(--card);border-radius:22px;padding:9px 11px 11px;display:flex;align-items:center;gap:11px;box-shadow:var(--shadow-float);cursor:pointer;overflow:hidden}
     .mini.hidden{display:none}
-    .mini-cov{width:44px;height:44px;border-radius:12px;overflow:hidden;flex-shrink:0;background:#1B1D28}
-    .mini-cov canvas,.mini-cov img{width:100%;height:100%;object-fit:cover;display:block}
+    .mini-cov{width:44px;height:44px;border-radius:12px;overflow:hidden;flex-shrink:0;position:relative;background:#1B1D28}
+    .mini-cov canvas,.mini-cov img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:block}
     .mini-btns{display:inline-flex;gap:6px;flex-shrink:0}
     .m-ctrl{appearance:none;border:none;width:36px;height:36px;border-radius:50%;background:var(--active-pill);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
     .m-ctrl.play{background:var(--play-bg);color:var(--play-icon)}
@@ -109,7 +111,7 @@
     .sp-l{width:50px;height:44px;border-radius:22px 8px 8px 22px}.sp-r{width:50px;height:44px;border-radius:8px 22px 22px 8px}
     .v-badge{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%) scale(.8);background:var(--btn);color:var(--btn-text);font-size:9px;font-weight:800;padding:1px 6px;border-radius:99px;opacity:0;pointer-events:none;transition:all .2s}
     .v-badge.show{opacity:1;transform:translateX(-50%) scale(1)}
-    .car-vp{position:relative;width:100%;aspect-ratio:1/1;max-height:min(340px,41dvh);margin:0 auto;overflow:hidden;border-radius:24px;touch-action:pan-y}
+    .car-vp{position:relative;width:min(100%,340px,41dvh);aspect-ratio:1/1;margin:0 auto;overflow:hidden;border-radius:24px;touch-action:pan-y}
     .c-slot{position:absolute;inset:0;border-radius:24px;overflow:hidden;background:#1D1E29;box-shadow:var(--shadow-cover);will-change:transform}
     .c-slot canvas{width:100%;height:100%;display:block;pointer-events:none}
     .c-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;pointer-events:none}
@@ -709,8 +711,13 @@
         const put = (s, tr) => {
           const cv = s.querySelector('canvas'), im = s.querySelector('img');
           drawCover(cv, tr);
-          if (tr && tr.artworkUrl) { im.onerror = () => im.classList.remove('vis'); im.src = tr.artworkUrl; im.classList.add('vis'); }
-          else { im.classList.remove('vis'); im.removeAttribute('src'); }
+          if (tr && tr.artworkUrl) {
+            im.style.objectFit = 'cover'; im.style.background = 'transparent';
+            im.onload = () => fitArtImg(im);
+            im.onerror = () => im.classList.remove('vis');
+            im.src = tr.artworkUrl; im.classList.add('vis');
+            if (im.complete && im.naturalWidth) fitArtImg(im);
+          } else { im.classList.remove('vis'); im.removeAttribute('src'); }
         };
         const app = (x, tr) => {
           const S = sp(), t = tr || 'none';
@@ -873,8 +880,12 @@
         $('miniT').textContent = t.title; $('miniA').textContent = t.artist;
         drawCover($('miniC'), t);
         if (t.artworkUrl) {
-          $('miniI').onerror = () => { $('miniI').style.display = 'none'; $('miniC').style.display = 'block'; };
-          $('miniI').src = t.artworkUrl; $('miniI').style.display = 'block'; $('miniC').style.display = 'none';
+          const mi = $('miniI');
+          mi.style.objectFit = 'cover'; mi.style.background = 'transparent';
+          mi.onload = () => fitArtImg(mi);
+          mi.onerror = () => { mi.style.display = 'none'; $('miniC').style.display = 'block'; };
+          mi.src = t.artworkUrl; mi.style.display = 'block'; $('miniC').style.display = 'none';
+          if (mi.complete && mi.naturalWidth) fitArtImg(mi);
           if (!t.customPalette && !t._palTried) {
             t._palTried = true;
             extractPal(t.artworkUrl).then(cp => { if (cp) { t.customPalette = cp; if (A.curId === t.id) applyTheme(); } });
@@ -899,10 +910,30 @@
       const togglePlay = () => { if (!A.cur()) return; if (A.playing) A.pause(); else A.play(); };
       window.__playerControls = { play: () => A.play(), pause: () => A.pause(), toggle: togglePlay, next: () => step(1, false), prev: () => step(-1, false) };
 
+      function fitArtImg(im) {
+        const w = im.naturalWidth, h = im.naturalHeight;
+        if (!w || !h) return;
+        const r = w / h;
+        if (r < 0.85 || r > 1.18) {
+          im.style.objectFit = 'contain';
+          im.style.background = '#141620';
+        } else {
+          im.style.objectFit = 'cover';
+          im.style.background = 'transparent';
+        }
+      }
       function fillTh(w, tr, sz) {
         w.innerHTML = '';
         const cv = document.createElement('canvas'); cv.width = sz; cv.height = sz; drawCover(cv, tr); w.appendChild(cv);
-        if (tr.artworkUrl) { const im = document.createElement('img'); im.style.cssText = 'position:absolute;inset:0'; im.onerror = () => im.remove(); im.src = tr.artworkUrl; w.appendChild(im); }
+        if (tr.artworkUrl) {
+          const im = document.createElement('img');
+          im.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;display:block;object-fit:cover';
+          im.onload = () => fitArtImg(im);
+          im.onerror = () => im.remove();
+          im.src = tr.artworkUrl;
+          w.appendChild(im);
+          if (im.complete && im.naturalWidth) fitArtImg(im);
+        }
       }
       function songRow(tr) {
         const cur = tr.id === A.curId, r = document.createElement('div'); r.className = 'song-card' + (cur ? ' cur' : '');
@@ -919,8 +950,9 @@
         r.append(th, inf, dt); r.onclick = () => playId(tr.id, false); return r;
       }
 
+      let manualScan = false;
       function scanMusic() {
-        if (window.AndroidMusic && typeof window.AndroidMusic.scanAllMusic === 'function') { toast('Scanning phone music...'); try { window.AndroidMusic.scanAllMusic(); } catch (_) {} return; }
+        if (window.AndroidMusic && typeof window.AndroidMusic.scanAllMusic === 'function') { manualScan = true; toast('Scanning phone music...'); try { window.AndroidMusic.scanAllMusic(); } catch (_) { manualScan = false; } return; }
         $('folderInput').click();
       }
 
@@ -942,7 +974,8 @@
           trs.forEach(t => { const k = t.album || 'Music'; if (!mp.has(k)) mp.set(k, []); mp.get(k).push(t); });
           mp.forEach((it, nm) => {
             const c = document.createElement('div'); c.className = 'album-card';
-            const a = document.createElement('div'); a.className = 'album-art'; fillTh(a, it[0], 180);
+            const artTr = it.find(x => x.artworkUrl) || it[0];
+            const a = document.createElement('div'); a.className = 'album-art'; fillTh(a, artTr, 180);
             const t1 = document.createElement('div'); t1.className = 'a-name'; t1.textContent = nm;
             const t2 = document.createElement('div'); t2.className = 'a-meta'; t2.textContent = `${it.length} song${it.length > 1 ? 's' : ''}`;
             c.append(a, t1, t2); c.onclick = () => { A.qIds = it.map(x => x.id); playId(it[0].id, true); }; b.appendChild(c);
@@ -1135,17 +1168,32 @@
       $('folderInput').onchange = () => { importFiles($('folderInput').files); $('folderInput').value = ''; };
 
       window.onNativeMusicScanned = function (json) {
+        const showToast = manualScan;
+        manualScan = false;
         try {
           const arr = typeof json === 'string' ? JSON.parse(json) : json; if (!Array.isArray(arr)) return;
+          const seenUrls = new Set();
+          arr.forEach(m => { if (m && m.url) seenUrls.add(m.url); });
+          const prevLen = A.tracks.length;
+          A.tracks = A.tracks.filter(t => !t.isNative || seenUrls.has(t.url));
+          const removed = prevLen - A.tracks.length;
           let added = 0;
           arr.forEach((m, i) => {
             if (!m || !m.url || A.tracks.some(t => t.url === m.url)) return;
             A.tracks.push({ id:'nat-'+(m.id||i), defaultOrder:A.tracks.length, title:m.title||'Unknown', artist:m.artist||'Unknown Artist', album:m.album||'Music', folder:m.folder||'/Music', dateAdded:m.dateAdded||Date.now(), url:m.url, ext:m.ext||'MP3', fileSize:m.size||0, duration:(m.duration||0)/1000, quality:`LOCAL • ${m.ext||'MP3'}`, isNative:true, themeKey:PKEYS[i%PKEYS.length], artworkUrl:m.artworkUrl||null, customPalette:null });
             added++;
           });
-          rebuildQ(); if (!A.curId && A.tracks.length) { A.select(A.tracks[0].id, false); syncNP(); }
-          renderAll(); renderFolders();
-          if (added > 0) toast(`Found ${added} songs on phone`);
+          if (A.curId && !A.byId(A.curId)) {
+            if (A.tracks.length) A.select(A.tracks[0].id, false);
+            else { A.stop(); A.curId = null; }
+            syncNP();
+          }
+          if (added > 0 || removed > 0 || (!A.curId && A.tracks.length)) {
+            rebuildQ();
+            if (!A.curId && A.tracks.length) { A.select(A.tracks[0].id, false); syncNP(); }
+            renderAll(); renderFolders();
+          }
+          if (showToast) toast(added > 0 ? `Found ${added} songs on phone` : 'Library is up to date');
         } catch (_) {}
       };
 
