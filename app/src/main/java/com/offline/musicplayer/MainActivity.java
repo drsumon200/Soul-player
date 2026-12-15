@@ -9,11 +9,14 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
+import android.util.Size;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -27,14 +30,14 @@ import android.webkit.WebViewClient;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
 public class MainActivity extends Activity {
     private static final int REQ_PERM = 1001;
@@ -197,9 +200,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 JSONArray arr = new JSONArray();
-            Set<Long> validArtIds = new HashSet<>();
-            Set<Long> checkedArtIds = new HashSet<>();
-            String[] proj = {
+                String[] proj = {
                     MediaStore.Audio.Media._ID,
                     MediaStore.Audio.Media.TITLE,
                     MediaStore.Audio.Media.ARTIST,
@@ -244,19 +245,7 @@ public class MainActivity extends Activity {
                                 if (dot > 0 && dot < path.length() - 1) ext = path.substring(dot + 1).toUpperCase();
                             }
 
-                            String artUrl = null;
-                            if (albumId > 0) {
-                                if (!checkedArtIds.contains(albumId)) {
-                                    checkedArtIds.add(albumId);
-                                    Uri au = ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId);
-                                    try (InputStream test = getContentResolver().openInputStream(au)) {
-                                        if (test != null) validArtIds.add(albumId);
-                                    } catch (Exception ignored) {}
-                                }
-                                if (validArtIds.contains(albumId)) {
-                                    artUrl = "https://" + HOST + "/art/" + albumId;
-                                }
-                            }
+                            String artUrl = "https://" + HOST + "/art/" + Math.max(0L, albumId) + "/" + id;
 
                             JSONObject o = new JSONObject();
                             o.put("id", id);
@@ -362,10 +351,48 @@ public class MainActivity extends Activity {
                 }
 
                 if (path.startsWith("/art/")) {
-                    long albumId = Long.parseLong(path.substring(5));
-                    Uri artUri = ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId);
-                    InputStream is = getContentResolver().openInputStream(artUri);
-                    if (is != null) return new WebResourceResponse("image/jpeg", null, is);
+                    String[] segs = path.substring(5).split("/");
+                    long albumId = segs.length > 0 && !segs[0].isEmpty() ? Long.parseLong(segs[0]) : 0L;
+                    long trackId = segs.length > 1 && !segs[1].isEmpty() ? Long.parseLong(segs[1]) : 0L;
+                    Map<String, String> artHeaders = new HashMap<>();
+                    artHeaders.put("Access-Control-Allow-Origin", "*");
+                    artHeaders.put("Cache-Control", "max-age=86400");
+
+                    if (trackId > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        try {
+                            Uri mediaUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, trackId);
+                            Bitmap bmp = getContentResolver().loadThumbnail(mediaUri, new Size(512, 512), null);
+                            if (bmp != null) {
+                                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                                bmp.compress(Bitmap.CompressFormat.JPEG, 90, baos);
+                                bmp.recycle();
+                                return new WebResourceResponse("image/jpeg", null, 200, "OK", artHeaders,
+                                        new ByteArrayInputStream(baos.toByteArray()));
+                            }
+                        } catch (Exception ignored) {}
+                    }
+                    if (albumId > 0) {
+                        try {
+                            Uri artUri = ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId);
+                            InputStream is = getContentResolver().openInputStream(artUri);
+                            if (is != null) return new WebResourceResponse("image/jpeg", null, 200, "OK", artHeaders, is);
+                        } catch (Exception ignored) {}
+                    }
+                    if (trackId > 0) {
+                        MediaMetadataRetriever mmr = new MediaMetadataRetriever();
+                        try {
+                            Uri mediaUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, trackId);
+                            mmr.setDataSource(MainActivity.this, mediaUri);
+                            byte[] pic = mmr.getEmbeddedPicture();
+                            if (pic != null && pic.length > 0) {
+                                return new WebResourceResponse("image/jpeg", null, 200, "OK", artHeaders,
+                                        new ByteArrayInputStream(pic));
+                            }
+                        } catch (Exception ignored) {
+                        } finally {
+                            try { mmr.release(); } catch (Exception ignored) {}
+                        }
+                    }
                 }
             } catch (Exception ignored) {}
             return null;
