@@ -10,6 +10,7 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Build;
@@ -17,7 +18,11 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.util.Size;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -91,12 +96,18 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         webView = new BgWebView(this);
+        webView.setBackgroundColor(Color.parseColor("#DFE8FC"));
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        webView.setVerticalScrollBarEnabled(false);
+        webView.setHorizontalScrollBarEnabled(false);
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
         ws.setDatabaseEnabled(true);
         ws.setMediaPlaybackRequiresUserGesture(false);
         ws.setAllowFileAccess(true);
+
+        applySystemBars("#DFE8FC", false);
 
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidMusic");
         webView.setWebViewClient(new LocalAssetClient());
@@ -153,6 +164,16 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (webView != null && pageLoaded) {
+            webView.evaluateJavascript("(function(){return window.__handleAndroidBack?window.__handleAndroidBack():false;})()", val -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (!"true".equals(val)) {
+                    if (isPlayingNow) moveTaskToBack(true);
+                    else MainActivity.super.onBackPressed();
+                }
+            });
+            return;
+        }
         if (isPlayingNow) moveTaskToBack(true);
         else super.onBackPressed();
     }
@@ -279,6 +300,44 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    @SuppressWarnings("deprecation")
+    private void applySystemBars(String bgHex, boolean isDark) {
+        try {
+            int color = Color.parseColor(bgHex);
+            if (webView != null) webView.setBackgroundColor(color);
+            Window win = getWindow();
+            if (win == null) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                win.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+                win.setStatusBarColor(color);
+                win.setNavigationBarColor(color);
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowInsetsController ctrl = win.getInsetsController();
+                if (ctrl != null) {
+                    int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    ctrl.setSystemBarsAppearance(isDark ? 0 : mask, mask);
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                View decor = win.getDecorView();
+                int flags = decor.getSystemUiVisibility();
+                if (!isDark) {
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                } else {
+                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                }
+                decor.setSystemUiVisibility(flags);
+            }
+        } catch (Exception ignored) {}
+    }
+
     private class AndroidBridge {
         @JavascriptInterface
         public void scanAllMusic() {
@@ -286,6 +345,28 @@ public class MainActivity extends Activity {
                 if (hasAudioPermission()) scanDeviceMusicAsync();
                 else requestNeededPermissions();
             });
+        }
+
+        @JavascriptInterface
+        public void haptic(String type) {
+            runOnUiThread(() -> {
+                if (webView == null) return;
+                try {
+                    int code = HapticFeedbackConstants.CLOCK_TICK;
+                    if ("tap".equals(type) || "light".equals(type)) code = HapticFeedbackConstants.KEYBOARD_TAP;
+                    else if ("confirm".equals(type) || "medium".equals(type)) {
+                        code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                                ? HapticFeedbackConstants.CONFIRM
+                                : HapticFeedbackConstants.VIRTUAL_KEY;
+                    } else if ("heavy".equals(type)) code = HapticFeedbackConstants.LONG_PRESS;
+                    webView.performHapticFeedback(code);
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void setSystemBars(String bgHex, boolean isDark) {
+            runOnUiThread(() -> applySystemBars(bgHex, isDark));
         }
 
         @JavascriptInterface
