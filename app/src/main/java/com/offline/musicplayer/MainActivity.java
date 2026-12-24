@@ -107,8 +107,6 @@ public class MainActivity extends Activity {
         ws.setMediaPlaybackRequiresUserGesture(false);
         ws.setAllowFileAccess(true);
 
-        applySystemBars("#DFE8FC", false);
-
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidMusic");
         webView.setWebViewClient(new LocalAssetClient());
         webView.setWebChromeClient(new WebChromeClient() {
@@ -126,6 +124,7 @@ public class MainActivity extends Activity {
         });
 
         setContentView(webView);
+        applySystemBars("#DFE8FC", false);
 
         IntentFilter filter = new IntentFilter(MusicService.ACTION_CTRL);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(ctrlReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
@@ -169,7 +168,7 @@ public class MainActivity extends Activity {
                 if (isFinishing() || isDestroyed()) return;
                 if (!"true".equals(val)) {
                     if (isPlayingNow) moveTaskToBack(true);
-                    else MainActivity.super.onBackPressed();
+                    else finish();
                 }
             });
             return;
@@ -209,8 +208,17 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] grants) {
         super.onRequestPermissionsResult(req, perms, grants);
-        if (req == REQ_PERM && hasAudioPermission()) {
-            scanDeviceMusicAsync();
+        if (req == REQ_PERM) {
+            if (hasAudioPermission()) {
+                scanDeviceMusicAsync();
+            } else if (webView != null) {
+                runOnUiThread(() -> {
+                    if (webView != null && !isFinishing() && !isDestroyed()) {
+                        webView.evaluateJavascript(
+                                "if(window.onNativePermissionDenied){window.onNativePermissionDenied();}", null);
+                    }
+                });
+            }
         }
     }
 
@@ -376,8 +384,10 @@ public class MainActivity extends Activity {
             svc.putExtra("title", title);
             svc.putExtra("artist", artist);
             svc.putExtra("playing", playing);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc);
-            else startService(svc);
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc);
+                else startService(svc);
+            } catch (Exception ignored) {}
         }
     }
 
@@ -409,25 +419,73 @@ public class MainActivity extends Activity {
                     if (pfd == null) return null;
                     long total = pfd.getStatSize();
                     FileInputStream fis = new ParcelFileDescriptor.AutoCloseInputStream(pfd);
+                    boolean returned = false;
+                    try {
+                        String range = null;
+                        Map<String, String> reqHeaders = req.getRequestHeaders();
+                        if (reqHeaders != null) {
+                            for (Map.Entry<String, String> e : reqHeaders.entrySet()) {
+                                if ("range".equalsIgnoreCase(e.getKey())) {
+                                    range = e.getValue();
+                                    break;
+                                }
+                            }
+                        }
+                        Map<String, String> headers = new HashMap<>();
+                        headers.put("Accept-Ranges", "bytes");
+                        headers.put("Access-Control-Allow-Origin", "*");
 
-                    String range = req.getRequestHeaders() != null ? req.getRequestHeaders().get("Range") : null;
-                    Map<String, String> headers = new HashMap<>();
-                    headers.put("Accept-Ranges", "bytes");
-                    headers.put("Access-Control-Allow-Origin", "*");
-
-                    if (range != null && range.startsWith("bytes=") && total > 0) {
-                        String[] parts = range.substring(6).split("-");
-                        long start = parts[0].isEmpty() ? 0 : Long.parseLong(parts[0]);
-                        long end = (parts.length > 1 && !parts[1].isEmpty()) ? Long.parseLong(parts[1]) : total - 1;
-                        if (end >= total) end = total - 1;
-                        long len = Math.max(0, end - start + 1);
-                        fis.getChannel().position(start);
-                        headers.put("Content-Range", "bytes " + start + "-" + end + "/" + total);
-                        headers.put("Content-Length", String.valueOf(len));
-                        return new WebResourceResponse(mime, null, 206, "Partial Content", headers, new BoundedInputStream(fis, len));
-                    } else {
-                        if (total > 0) headers.put("Content-Length", String.valueOf(total));
-                        return new WebResourceResponse(mime, null, 200, "OK", headers, fis);
+                        if (range != null && range.startsWith("bytes=") && total > 0) {
+                            String spec = range.substring(6).trim();
+                            int comma = spec.indexOf(',');
+                            if (comma >= 0) spec = spec.substring(0, comma).trim();
+                            int dash = spec.indexOf('-');
+                            long start = -1;
+                            long end = -1;
+                            boolean valid = dash >= 0;
+                            if (valid) {
+                                String sStart = spec.substring(0, dash).trim();
+                                String sEnd = spec.substring(dash + 1).trim();
+                                try {
+                                    if (sStart.isEmpty() && !sEnd.isEmpty()) {
+                                        long suffix = Long.parseLong(sEnd);
+                                        if (suffix <= 0) valid = false;
+                                        else {
+                                            start = Math.max(0L, total - suffix);
+                                            end = total - 1;
+                                        }
+                                    } else if (!sStart.isEmpty()) {
+                                        start = Long.parseLong(sStart);
+                                        end = sEnd.isEmpty() ? total - 1 : Long.parseLong(sEnd);
+                                    } else {
+                                        valid = false;
+                                    }
+                                } catch (NumberFormatException nfe) {
+                                    valid = false;
+                                }
+                            }
+                            if (!valid || start < 0 || start >= total || end < start) {
+                                headers.put("Content-Range", "bytes */" + total);
+                                return new WebResourceResponse(mime, null, 416, "Range Not Satisfiable", headers,
+                                        new ByteArrayInputStream(new byte[0]));
+                            }
+                            if (end >= total) end = total - 1;
+                            long len = end - start + 1;
+                            fis.getChannel().position(start);
+                            headers.put("Content-Range", "bytes " + start + "-" + end + "/" + total);
+                            headers.put("Content-Length", String.valueOf(len));
+                            returned = true;
+                            return new WebResourceResponse(mime, null, 206, "Partial Content", headers,
+                                    new BoundedInputStream(fis, len));
+                        } else {
+                            if (total > 0) headers.put("Content-Length", String.valueOf(total));
+                            returned = true;
+                            return new WebResourceResponse(mime, null, 200, "OK", headers, fis);
+                        }
+                    } finally {
+                        if (!returned) {
+                            try { fis.close(); } catch (Exception ignored) {}
+                        }
                     }
                 }
 

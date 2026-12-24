@@ -55,16 +55,20 @@ public class MusicService extends Service {
         if (artist == null) artist = "Offline";
 
         if (wakeLock != null) {
-            if (isPlaying && !wakeLock.isHeld()) wakeLock.acquire();
-            else if (!isPlaying && wakeLock.isHeld()) wakeLock.release();
+            try {
+                if (isPlaying && !wakeLock.isHeld()) wakeLock.acquire(4 * 60 * 60 * 1000L);
+                else if (!isPlaying && wakeLock.isHeld()) wakeLock.release();
+            } catch (Exception ignored) {}
         }
 
         Notification notif = buildNotification(title, artist, isPlaying);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-        } else {
-            startForeground(NOTIF_ID, notif);
-        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            } else {
+                startForeground(NOTIF_ID, notif);
+            }
+        } catch (Exception ignored) {}
         return START_STICKY;
     }
 
